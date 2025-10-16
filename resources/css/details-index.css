@@ -1,0 +1,160 @@
+body {
+  background-color: #002b29;
+  font-family: "Tajawal", "Cairo", sans-serif;
+  color: #f6f2d4;
+}
+
+.usage-container {
+  margin-right: 260px;
+  padding: 20px;
+}
+
+.page-title {
+  font-size: 22px;
+  color: #ffd369;
+  margin-bottom: 20px;
+}
+
+/* 🔎 نموذج البحث */
+.filter-form {
+  background: #013432;
+  border: 1px solid #ffd369;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.filter-item {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-item label {
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: #ffd369;
+}
+
+.filter-item input,
+.filter-item select {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ffd369;
+  background: #002b29;
+  color: #f6f2d4;
+}
+
+.btn-search,
+.btn-reset {
+  margin-top: auto;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-search {
+  background: #ffd369;
+  color: #013432;
+}
+
+.btn-reset {
+  background: #555;
+  color: #fff;
+}
+
+/* 📋 الجدول */
+.table-header {
+  margin-bottom: 12px;
+}
+
+.btn-add {
+  background: #28a745;
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.styled-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #013432;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.styled-table thead {
+  background: #ffd369;
+  color: #013432;
+}
+
+.styled-table th,
+.styled-table td {
+  padding: 12px;
+  border-bottom: 1px solid #ffd369;
+}
+
+.styled-table tr:hover {
+  background: #024845;
+}
+
+/* الحالات */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.status-badge.success {
+  background: #28a745;
+  color: #fff;
+}
+
+.status-badge.danger {
+  background: #dc3545;
+  color: #fff;
+}
+
+/* الإجراءات */
+.actions a,
+.actions button {
+  display: inline-block;
+  margin: 2px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-info {
+  background: #17a2b8;
+  color: #fff;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #333;
+}
+
+.btn-danger {
+  background: #dc3545;
+  color: #fff;
+}
+
+.text-center {
+  text-align: center;
+}
