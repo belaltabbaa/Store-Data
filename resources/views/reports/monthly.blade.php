@@ -83,9 +83,14 @@
           onchange="this.form.submit()" style="background-color:#02514D; color:#ffffff; border:1px solid #ffd369;">
       </div>
       <div class="col-md-9 d-flex align-items-center gap-2">
-        <a href="{{ route('reports.monthly.export.excel', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-success">📊 Excel</a>
-        <a href="{{ route('reports.monthly.export.word', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-primary">📝 Word</a>
-        <a href="{{ route('reports.monthly.export.pdf', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-danger">📄 PDF</a>
+        @php
+            $monthStart = $details->first()?->date?->format('Y-m-d') ?? now()->startOfMonth()->format('Y-m-d');
+            $monthEnd = $details->last()?->date?->format('Y-m-d') ?? now()->endOfMonth()->format('Y-m-d');
+        @endphp
+
+        <a href="{{ route('reports.monthly.export.excel', ['month_start'=>$monthStart, 'month_end'=>$monthEnd]) }}" class="btn btn-success">📊 Excel</a>
+        <!-- <a href="{{ route('reports.monthly.export.word', ['month_start'=>$monthStart, 'month_end'=>$monthEnd]) }}" class="btn btn-primary">📝 Word</a> -->
+        <a href="{{ route('reports.monthly.export.pdf', ['month_start'=>$monthStart, 'month_end'=>$monthEnd]) }}" class="btn btn-danger">📄 PDF</a>
       </div>
     </form>
 
@@ -122,7 +127,7 @@
           </tr>
           @endforeach
           <tr class="fw-bold" style="background-color:#014642;">
-            <td colspan="7">إجمالي العائديات حسب النوع</td>
+            <td colspan="7">إجمالي العائدات حسب النوع</td>
             <td>
               @foreach($totalByType as $t)
               {{ $t['type'] }}: {{ $t['count'] }} <br>

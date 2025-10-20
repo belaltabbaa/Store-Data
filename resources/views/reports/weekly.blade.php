@@ -97,9 +97,14 @@
           style="background-color:#02514D; color:#ffffff; border:1px solid #ffd369;">
       </div>
       <div class="col-md-9 export-buttons d-flex align-items-center flex-wrap">
-        <a href="{{ route('reports.weekly.export.excel', ['week'=>$week ?? now()->format('Y-\WW')]) }}" class="btn">📊 Excel</a>
-        <a href="{{ route('reports.weekly.export.pdf', ['week'=>$week ?? now()->format('Y-\WW')]) }}" class="btn">📄 PDF</a>
-        <a href="{{ route('reports.weekly.export.word', ['week'=>$week ?? now()->format('Y-\WW')]) }}" class="btn">📝 Word</a>
+        @php
+            $weekStart = $details->first()?->date?->format('Y-m-d') ?? now()->startOfWeek()->format('Y-m-d');
+            $weekEnd = $details->last()?->date?->format('Y-m-d') ?? now()->endOfWeek()->format('Y-m-d');
+        @endphp
+
+        <a href="{{ route('reports.weekly.export.excel', ['week_start'=>$weekStart, 'week_end'=>$weekEnd]) }}" class="btn">📊 Excel</a>
+        <a href="{{ route('reports.weekly.export.pdf', ['week_start'=>$weekStart, 'week_end'=>$weekEnd]) }}" class="btn">📄 PDF</a>
+        <!-- <a href="{{ route('reports.weekly.export.word', ['week_start'=>$weekStart, 'week_end'=>$weekEnd]) }}" class="btn">📝 Word</a> -->
       </div>
     </form>
 
@@ -138,7 +143,7 @@
 
           <!-- الإجمالي حسب نوع العائدية -->
           <tr class="fw-bold" style="background-color:#014642;">
-            <td colspan="7">إجمالي العائديات حسب النوع</td>
+            <td colspan="7">إجمالي العائدات حسب النوع</td>
             <td>
               @foreach($totalByType as $t)
               {{ $t['type'] }}: {{ $t['count'] }}<br>
