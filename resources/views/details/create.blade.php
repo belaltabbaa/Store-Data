@@ -67,6 +67,14 @@
             </select>
         </div>
 
+        {{-- رقم اللوحة --}}
+        <div class="mb-3">
+            <label class="form-label text-white">🚘 رقم اللوحة / الهيكل</label>
+            <input type="text" name="plate_number" class="form-control" value="{{ old('plate_number') }}"
+                placeholder="أدخل رقم اللوحة أو الهيكل"
+                style="background-color:#02514D; color:#ffffff; border:1px solid #ffd369;">
+        </div>
+
         {{-- ملاحظات --}}
         <div class="mb-3">
             <label class="form-label text-white">📝 ملاحظات</label>

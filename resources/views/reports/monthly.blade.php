@@ -4,17 +4,16 @@
 
 @section('content')
 <style>
-  /* ألوان الجدول متناسقة مع الثيم الأخضر */
-  :root{
-    --table-bg:      #02514D;  /* خلفية الخلايا */
-    --table-alt:     #014642;  /* صفوف متناوبة */
-    --table-border:  #0b5c55;  /* حدود */
-    --thead-bg:      #02514D;  /* خلفية الرأس */
-    --thead-text:    #ffd369;  /* نص الرأس ذهبي */
-    --text:          #ffffff;  /* نص الخلايا أبيض */
+  :root {
+    --table-bg: #02514D;
+    --table-alt: #014642;
+    --table-border: #0b5c55;
+    --thead-bg: #02514D;
+    --thead-text: #ffd369;
+    --text: #ffffff;
   }
 
-  .table-green{
+  .table-green {
     background-color: var(--table-bg);
     color: var(--text);
     border: 1px solid var(--table-border);
@@ -23,7 +22,7 @@
     overflow: hidden;
   }
 
-  .table-green th{
+  .table-green th {
     background-color: var(--thead-bg);
     color: var(--thead-text);
     border: 1px solid var(--table-border);
@@ -32,7 +31,7 @@
     vertical-align: middle;
   }
 
-  .table-green td{
+  .table-green td {
     background-color: var(--table-bg);
     color: var(--text);
     border: 1px solid var(--table-border);
@@ -40,69 +39,102 @@
     vertical-align: middle;
   }
 
-  .table-green tr:nth-child(even) td{
+  .table-green tr:nth-child(even) td {
     background-color: var(--table-alt);
   }
 
-  .table-green tr:hover td{
+  .table-green tr:hover td {
     background-color: #0a6b63;
   }
 
-  .table-responsive{
+  .table-responsive {
     border-radius: 10px;
     overflow: hidden;
     padding: 15px;
     background-color: #002b29;
   }
 
-  .card{
+  .card {
     background-color: #002b29;
     border: none;
     border-radius: 12px;
   }
-  .card-body{
+
+  .card-body {
     color: var(--text);
+  }
+
+  .badge.bg-success {
+    filter: saturate(1.1) brightness(1.05);
+  }
+
+  .badge.bg-danger {
+    filter: saturate(1.1);
   }
 </style>
 
 <div class="card">
   <div class="card-body">
-    <h5 class="text-warning">تقرير شهري: {{ $month }}</h5>
+    <h5 class="text-warning mb-3">تقرير شهري: {{ $month }}</h5>
+
     <form class="row g-2 mb-3">
       <div class="col-md-3">
-        <input type="month" name="month" value="{{ $month ?? now()->format('Y-m') }}" class="form-control" onchange="this.form.submit()" style="background-color:#02514D; color:#ffffff; border:1px solid #ffd369;">
+        <input type="month" name="month" value="{{ $month ?? now()->format('Y-m') }}" class="form-control"
+          onchange="this.form.submit()" style="background-color:#02514D; color:#ffffff; border:1px solid #ffd369;">
       </div>
-      <div class="col-md-3">
-        <a href="{{ route('reports.monthly.export', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn" style="background-color:#ffd369; color:#002b29;">تصدير CSV</a>
+      <div class="col-md-9 d-flex align-items-center gap-2">
+        <a href="{{ route('reports.monthly.export.excel', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-success">📊 Excel</a>
+        <a href="{{ route('reports.monthly.export.word', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-primary">📝 Word</a>
+        <a href="{{ route('reports.monthly.export.pdf', ['month'=>$month ?? now()->format('Y-m')]) }}" class="btn btn-danger">📄 PDF</a>
       </div>
     </form>
 
+    @if($details->count())
     <div class="table-responsive">
       <table class="table table-bordered table-green">
         <thead>
           <tr>
+            <th>التاريخ</th>
+            <th>الجهة المرسلة</th>
+            <th>رقم اللوحة</th>
             <th>نوع العائدية</th>
-            <th>عدد</th>
+            <th>الموظف</th>
+            <th>الحالة</th>
+            <th>التصنيف</th>
+            <th>ملاحظات</th>
           </tr>
         </thead>
         <tbody>
-          @forelse($data as $d)
-            <tr>
-              <td>{{ $d->request_type }}</td>
-              <td>{{ $d->total }}</td>
-            </tr>
-          @empty
-            <tr>
-              <td colspan="2" class="text-center">لا توجد بيانات لهذا الشهر</td>
-            </tr>
-          @endforelse
-          <tr class="fw-bold">
-            <td>المجموع</td>
-            <td>{{ $total }}</td>
+          @foreach($details as $detail)
+          <tr>
+            <td>{{ \Carbon\Carbon::parse($detail->date)->format('Y-m-d') }}</td>
+            <td>{{ $detail->sender }}</td>
+            <td>{{ $detail->plate_number ?? '-' }}</td>
+            <td>{{ $detail->request_type }}</td>
+            <td>{{ $detail->user->name ?? 'غير محدد' }}</td>
+            <td>
+              <span class="badge {{ $detail->status=='تم التسليم' ? 'bg-success' : 'bg-danger' }}">
+                {{ $detail->status }}
+              </span>
+            </td>
+            <td>{{ $detail->category }}</td>
+            <td>{{ $detail->notes ?? '-' }}</td>
+          </tr>
+          @endforeach
+          <tr class="fw-bold" style="background-color:#014642;">
+            <td colspan="7">إجمالي العائديات حسب النوع</td>
+            <td>
+              @foreach($totalByType as $t)
+              {{ $t['type'] }}: {{ $t['count'] }} <br>
+              @endforeach
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
+    @else
+    <p class="text-center mt-3">لا توجد بيانات لهذا الشهر</p>
+    @endif
   </div>
 </div>
 @endsection

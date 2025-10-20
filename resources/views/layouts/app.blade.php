@@ -92,7 +92,7 @@
                 {{-- أزرار تظهر فقط للأدمن --}}
                 @if(auth()->user()->role === 'admin')
                 <a class="btn btn-light me-2" href="{{ route('details.index') }}">📋 جميع العائدات</a>
-                <a class="btn btn-outline-light me-2" href="{{ route('reports.monthly') }}">📊 التقارير الشهرية</a>
+                <!-- <a class="btn btn-outline-light me-2" href="{{ route('reports.monthly') }}">📊 التقارير الشهرية</a> -->
                 @endif
                 @endauth
             </div>

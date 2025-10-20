@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 
 require __DIR__ . '/auth.php';
 
-Route::middleware(['auth','NoBackHistory'])->group(function () {
+Route::middleware(['auth', 'NoBackHistory'])->group(function () {
 
     Route::get('/', function () {
         if (Auth::user()->role === 'admin') {
@@ -22,9 +22,22 @@ Route::middleware(['auth','NoBackHistory'])->group(function () {
     Route::post('details', [DetailsController::class, 'store'])->name('details.store');
 
     Route::middleware(['IsAdmin'])->group(function () {
+
         Route::resource('details', DetailsController::class)->except(['create', 'store']);
+
+        // التقارير اليومية
         Route::get('reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+
+        // التقرير الأسبوعي
+        Route::get('reports/weekly', [ReportController::class, 'weekly'])->name('reports.weekly');
+        Route::get('reports/weekly/export-excel', [ReportController::class, 'exportExcel'])->name('reports.weekly.export.excel')->defaults('type', 'weekly');
+        Route::get('reports/weekly/export-word', [ReportController::class, 'exportWord'])->name('reports.weekly.export.word')->defaults('type', 'weekly');
+        Route::get('reports/weekly/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.weekly.export.pdf')->defaults('type', 'weekly');
+
+        // التقرير الشهري
         Route::get('reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
-        Route::get('reports/monthly/export-csv', [ReportController::class, 'exportMonthlyCsv'])->name('reports.monthly.export');
+        Route::get('reports/monthly/export-excel', [ReportController::class, 'exportExcel'])->name('reports.monthly.export.excel')->defaults('type', 'monthly');
+        Route::get('reports/monthly/export-word', [ReportController::class, 'exportWord'])->name('reports.monthly.export.word')->defaults('type', 'monthly');
+        Route::get('reports/monthly/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.monthly.export.pdf')->defaults('type', 'monthly');
     });
 });

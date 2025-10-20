@@ -13,6 +13,7 @@ class Details extends Model
         'sender',
         'request_type',
         'user_id',
+        'plate_number',
         'date',
         'status',
         'category',

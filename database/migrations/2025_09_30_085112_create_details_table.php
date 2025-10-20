@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('sender'); // الجهة المرسلة
             $table->enum('request_type', ['كشف اطلاع','حادث سير','حالة خطف','حالة سرقة','بيان مركبات']); // نوع العائدية
             $table->unsignedBigInteger('user_id'); // الموظف المرسل
+            $table->string('plate_number')->nullable();
             $table->date('date')->default(DB::raw('CURRENT_DATE')); // تاريخ الانجاز/الإرسال
             $table->enum('status', ['تم التسليم','غير موجودة'])->default('غير موجودة'); // وضع العائدية
             $table->enum('category', ['مدنية','عسكرية','امنية','دبلوماسية'])->default('مدنية'); // نوع العائدية (المؤسسية)

@@ -146,8 +146,11 @@
         </div>
     </form>
 
-    {{-- إضافة عائدية --}}
-    <a href="{{ route('details.create') }}" class="btn mb-3" style="background-color:#28a745; color:#fff;">➕ إضافة عائدية</a>
+    {{-- أزرار التقارير --}}
+    <div class="d-flex mb-3 gap-2">
+        <a href="{{ route('reports.weekly') }}" class="btn" style="background-color:#17a2b8; color:#fff;">📅 التقرير الأسبوعي</a>
+        <a href="{{ route('reports.monthly') }}" class="btn" style="background-color:#ffc107; color:#002b29;">🗓️ التقرير الشهري</a>
+    </div>
 
     {{-- جدول البيانات --}}
     <div class="table-responsive">
@@ -156,6 +159,7 @@
                 <tr>
                     <th>الجهة المرسلة</th>
                     <th>نوع العائدية</th>
+                    <th>رقم اللوحة</th>
                     <th>الموظف</th>
                     <th>التاريخ</th>
                     <th>الحالة</th>
@@ -168,6 +172,7 @@
                     <tr>
                         <td>{{ $detail->sender }}</td>
                         <td>{{ $detail->request_type }}</td>
+                        <td>{{ $detail->plate_number ?? '-' }}</td>
                         <td>{{ $detail->user->name ?? 'غير محدد' }}</td>
                         <td>{{ \Carbon\Carbon::parse($detail->date)->translatedFormat('d/m/Y') }}</td>
                         <td>
@@ -188,7 +193,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center">لا توجد بيانات</td>
+                        <td colspan="8" class="text-center">لا توجد بيانات</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Details;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -30,15 +29,17 @@ class DetailsApiController extends Controller
         if ($request->request_type) {
             $query->where('request_type', $request->request_type);
         }
+        if ($request->plate_number) { // فلترة حسب رقم اللوحة
+            $query->where('plate_number', 'like', "%{$request->plate_number}%");
+        }
 
         $details = $query->paginate(20);
 
         return response()->json([
             'status' => true,
-            'data' => ($details->items())
+            'data' => $details->items()
         ]);
     }
-
 
     public function index(Request $request)
     {
@@ -62,6 +63,9 @@ class DetailsApiController extends Controller
         if ($request->request_type) {
             $query->where('request_type', $request->request_type);
         }
+        if ($request->plate_number) { // فلترة حسب رقم اللوحة
+            $query->where('plate_number', 'like', "%{$request->plate_number}%");
+        }
 
         $details = $query->paginate(20);
 
@@ -70,7 +74,7 @@ class DetailsApiController extends Controller
 
         return response()->json([
             'status' => true,
-            'data' => ($details->items()),
+            'data' => $details->items(),
             'dailyCount' => $dailyCount,
             'dailyDate' => $dailyDate,
         ]);
@@ -85,6 +89,7 @@ class DetailsApiController extends Controller
             'status' => 'required|in:تم التسليم,غير موجودة',
             'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
             'notes' => 'nullable|string',
+            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
         ]);
 
         $data['user_id'] = Auth::id();
@@ -135,6 +140,7 @@ class DetailsApiController extends Controller
             'status' => 'required|in:تم التسليم,غير موجودة',
             'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
             'notes' => 'nullable|string',
+            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
         ]);
 
         $data['user_id'] = Auth::id();

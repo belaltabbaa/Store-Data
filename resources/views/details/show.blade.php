@@ -70,6 +70,10 @@
                 <td>{{ $detail->request_type }}</td>
             </tr>
             <tr>
+                <th>رقم اللوحة</th>
+                <td>{{ $detail->plate_number ?? '-' }}</td>
+            </tr>
+            <tr>
                 <th>الموظف</th>
                 <td>{{ $detail->user->name ?? 'غير محدد' }}</td>
             </tr>

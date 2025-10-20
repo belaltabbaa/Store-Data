@@ -30,6 +30,9 @@ class DetailsController extends Controller
         if ($request->request_type) {
             $query->where('request_type', $request->request_type);
         }
+        if ($request->plate_number) { // فلترة حسب رقم اللوحة
+            $query->where('plate_number', 'like', "%{$request->plate_number}%");
+        }
 
         $details = $query->paginate(20);
 
@@ -39,7 +42,6 @@ class DetailsController extends Controller
     public function index(Request $request)
     {
         $query = Details::with('user')->latest();
-
 
         // فلترة التاريخ
         if ($request->from_date) {
@@ -80,11 +82,14 @@ class DetailsController extends Controller
         if ($request->filled('request_type')) {
             $query->where('request_type', $request->request_type);
         }
-        
+        if ($request->filled('plate_number')) { // فلترة رقم اللوحة
+            $query->where('plate_number', 'like', "%{$request->plate_number}%");
+        }
+
         $details = $query->paginate(20);
         $users = User::orderBy('name')->get();
 
-        // عدد العائديات المنجزة في اليوم (اليوم المحدد أو اليوم الحالي)
+        // عدد العائديات المنجزة في اليوم
         $dailyDate = $request->date ? $request->date : now()->toDateString();
         $dailyCount = Details::where(DB::raw('DATE(date)'), $dailyDate)->count();
 
@@ -105,7 +110,7 @@ class DetailsController extends Controller
             'status' => 'required|in:تم التسليم,غير موجودة',
             'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
             'notes' => 'nullable|string',
-            // احذف الـ date من الفاليدايشن
+            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
         ]);
 
         // ربط العائدية بالمستخدم الحالي
@@ -118,8 +123,6 @@ class DetailsController extends Controller
 
         return redirect()->route('details.create')->with('success', 'تم حفظ العائدية بنجاح.');
     }
-
-
 
     public function show(Details $detail)
     {
@@ -141,16 +144,16 @@ class DetailsController extends Controller
             'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
             'notes' => 'nullable|string',
             'date' => 'required|date',
+            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
         ]);
 
         // تحديث user_id لضمان أنه مرتبط بالمستخدم الذي عدّل العائدية
-        $data['user_id'] = Auth::user()->id;
+        $data['user_id'] = Auth::id();
 
         $detail->update($data);
 
         return redirect()->route('details.index')->with('success', 'تم تحديث العائدية.');
     }
-
 
     public function destroy(Details $detail)
     {
