@@ -6,8 +6,8 @@
         @forelse($details as $detail)
             <tr>
                 <td><strong class="record-number">#{{ $detail->id }}</strong>@if($detail->reference_number)<small class="cell-subtitle">{{ $detail->reference_number }}</small>@endif</td>
-                <td>{{ $detail->sender }}</td><td><span class="plate">{{ $detail->plate_number ?? '—' }}</span></td><td>{{ $detail->request_type }}</td>
-                @if($isAdmin)<td>{{ $detail->user?->name ?? 'غير محدد' }}</td>@endif
+                <td><x-table-text :text="$detail->sender" /></td><td><span class="plate">{{ $detail->plate_number ?? '—' }}</span></td><td>{{ $detail->request_type }}</td>
+                @if($isAdmin)<td><x-table-text :text="$detail->user?->name ?? 'غير محدد'" :limit="70" /></td>@endif
                 <td class="nowrap">{{ $detail->date->format('Y/m/d') }}</td><td>@include('details._status')</td><td>{{ $detail->category }}</td>
                 <td>
                     @if($archived)
@@ -15,7 +15,7 @@
                     @elseif($isAdmin)
                         <div class="actions"><a class="btn btn-secondary btn-small" href="{{ route('details.show', $detail) }}">عرض</a><a class="btn btn-secondary btn-small" href="{{ route('details.edit', $detail) }}">تعديل</a><form method="POST" action="{{ route('details.destroy', $detail) }}" data-confirm="نقل العائدية #{{ $detail->id }} إلى الأرشيف؟ يمكنك استعادتها لاحقاً.">@csrf @method('DELETE')<button class="btn btn-danger btn-small" type="submit">أرشفة</button></form></div>
                     @else
-                        {{ $detail->notes ?: '—' }}
+                        <x-table-text :text="$detail->notes" />
                     @endif
                 </td>
             </tr>

@@ -8,7 +8,7 @@
     <script src="{{ asset('js/theme.js') }}?v=4"></script>
     <title>@yield('title', 'نظام العائديات') | سجل المركبات</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=7">
     <link rel="stylesheet" href="{{ asset('css/themes.css') }}?v=4">
     <script src="{{ asset('js/app.js') }}?v=2" defer></script>
 </head>
@@ -35,7 +35,7 @@
                     <div class="nav-section-label">الإدارة والمتابعة</div>
                     @foreach([
                         ['details.index', 'جميع العائديات', 'records', 'details.index|details.show|details.edit'],
-                        ['reports.daily', 'التقارير والإحصائيات', 'chart', 'reports.*'],
+                        ['reports.daily', 'إنجاز الموظفين والتقارير', 'chart', 'reports.*'],
                         ['employees.index', 'الموظفون والصلاحيات', 'users', 'employees.*'],
                         ['activities.index', 'سجل النشاط', 'history', 'activities.*'],
                         ['details.archive', 'أرشيف العائديات', 'archive', 'details.archive'],

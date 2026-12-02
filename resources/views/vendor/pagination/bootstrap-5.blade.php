@@ -1,5 +1,5 @@
 @if($paginator->hasPages())
-<nav aria-label="صفحات العائديات"><ul class="pagination">
+<nav aria-label="{{ $paginator->getPageName() === 'employees_page' ? 'صفحات الموظفين' : 'صفحات العائديات' }}"><ul class="pagination">
     <li class="page-item {{ $paginator->onFirstPage() ? 'disabled' : '' }}">@if($paginator->onFirstPage())<span class="page-link" aria-disabled="true">السابق</span>@else<a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">السابق</a>@endif</li>
     @foreach($elements as $element)
         @if(is_string($element))<li class="page-item disabled"><span class="page-link">{{ $element }}</span></li>@endif

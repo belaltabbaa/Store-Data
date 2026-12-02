@@ -1,5 +1,3 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير العائديات</title><style>body{font-family:dejavusans;direction:rtl;font-size:10pt;color:#153b3a}h1{font-size:18pt;color:#075e54}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbdcd5;padding:7px;text-align:right}th{background:#075e54;color:white}p{margin-bottom:18px}.summary{margin-top:18px;font-weight:bold}</style></head><body>
-<h1>تقرير العائديات {{ $type_label }}</h1><p>من {{ $start->format('Y/m/d') }} إلى {{ $end->format('Y/m/d') }} · إجمالي العائديات: {{ count($rows) }}</p>
-<table><thead><tr>@foreach($headers as $header)<th>{{ $header }}</th>@endforeach</tr></thead><tbody>@forelse($rows as $row)<tr>@foreach($row as $value)<td>{{ $value !== '' ? $value : '—' }}</td>@endforeach</tr>@empty<tr><td colspan="9">لا توجد عائديات خلال هذه الفترة.</td></tr>@endforelse</tbody></table>
-<p class="summary">@foreach($totalByType as $item){{ $item['type'] }}: {{ $item['count'] }} · @endforeach</p>
-</body></html>
+<h1>تقرير العائديات {{ $type_label }}</h1>
+<p>من {{ $start->format('Y/m/d') }} إلى {{ $end->format('Y/m/d') }}</p>
+<p>الموظف: {{ $selectedEmployee?->name ?? 'جميع الموظفين' }}</p>

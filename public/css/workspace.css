@@ -223,3 +223,23 @@
     .detail-grid { grid-template-columns: 1fr 1fr; }
     .detail-item { break-inside: avoid; }
 }
+/* Keep dense record tables readable; scrolling stays inside the panel. */
+.workspace .table-scroll table{min-width:1100px}
+.workspace .cell-copy{display:block;min-width:110px;max-width:230px;white-space:normal;overflow-wrap:anywhere}
+.workspace .cell-copy summary{cursor:pointer;line-height:1.7}
+.workspace .cell-copy summary .help{display:block;color:var(--muted)}
+.workspace .cell-copy[open] summary{margin-bottom:8px}
+.workspace .cell-copy>div{line-height:1.8;white-space:pre-wrap}
+.workspace td .actions{min-width:145px}
+.workspace .plate{white-space:normal;overflow-wrap:anywhere;max-width:150px;display:inline-block}
+.workspace .table-scroll .workload-table{min-width:800px}
+.workload-table th small{display:block;font-weight:400;margin-top:5px}
+.work-count{display:inline-block;font-size:24px;font-weight:700;line-height:1.5;min-width:40px;font-variant-numeric:tabular-nums;color:var(--ink)}
+a.work-count{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.table-top>div{min-width:0;flex:1}
+.table-top .help{margin-bottom:0;max-width:720px;line-height:1.9}
+.report-controls .employee-filter{flex:1;min-width:200px;max-width:380px}
+.report-export-bar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.report-export-bar .help{margin:0;line-height:1.9;flex:1;min-width:200px}
+#report-records{scroll-margin-top:24px}
+@media(max-width:650px){.table-top:has(#employee-work-title),.table-top:has(#period-work-title){align-items:flex-start;flex-direction:column}.report-controls .employee-filter{max-width:none;flex-basis:100%}.report-export-bar .actions{width:100%}.report-export-bar .help{flex-basis:100%}}

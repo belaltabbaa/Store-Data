@@ -2,12 +2,17 @@
 @section('title', 'لوحة المتابعة')
 @section('content')
 <section class="dashboard-hero">
-    <div><div class="eyebrow">نظرة على سير العمل</div><h1>أهلاً، {{ auth()->user()->name }}</h1><p>كل العائديات، تفاصيلها، ومراحل متابعتها في مكان واحد.</p><div class="hero-meta"><span class="online-dot"></span>{{ $stats['month'] }} عائدية مسجّلة هذا الشهر</div></div>
-    <a class="btn btn-gold" href="{{ route('details.create') }}"><x-icon name="plus" />تسجيل عائدية جديدة</a>
+    <div><div class="eyebrow">{{ $isAdmin ? 'متابعة شغل الفريق' : 'نظرة على سير العمل' }}</div><h1>{{ $isAdmin ? 'إنجاز الموظفين، بوضوح' : 'أهلاً، '.auth()->user()->name }}</h1><p>{{ $isAdmin ? 'شوف مين سجّل عائديات، وعدد شغله باليوم والأسبوع والشهر، وافتح التفاصيل مباشرة.' : 'كل العائديات، تفاصيلها، ومراحل متابعتها في مكان واحد.' }}</p><div class="hero-meta"><span class="online-dot"></span>{{ $stats['month'] }} عائدية مسجّلة هذا الشهر</div></div>
+    <a class="btn btn-gold" href="{{ route($isAdmin ? 'reports.daily' : 'details.create') }}"><x-icon :name="$isAdmin ? 'users' : 'plus'" />{{ $isAdmin ? 'متابعة شغل الموظفين' : 'تسجيل عائدية جديدة' }}</a>
     <div class="hero-decoration" aria-hidden="true"><x-icon name="car" /></div>
 </section>
 <div class="stats stats-four">
-    @foreach([
+    @foreach($isAdmin ? [
+        ['today', 'شغل اليوم', 'clock', today()->format('Y/m/d')],
+        ['week', 'شغل هذا الأسبوع', 'records', $weekStart->format('m/d').' — '.$weekEnd->format('m/d')],
+        ['month', 'شغل هذا الشهر', 'chart', today()->format('Y/m')],
+        ['total', 'إجمالي العائديات', 'records', 'كل السجلات غير المؤرشفة'],
+    ] : [
         ['total', 'إجمالي العائديات', 'records', 'كل السجلات الفعّالة'],
         ['today', 'عائديات اليوم', 'clock', now()->format('Y/m/d')],
         ['delivered', 'تم التسليم', 'check', 'سجلات مُنجزة'],
@@ -16,6 +21,7 @@
         <div class="metric-card"><div class="metric-top"><span>{{ $label }}</span><span class="metric-icon {{ $key }}"><x-icon :name="$icon" /></span></div><strong>{{ number_format($stats[$key]) }}</strong><small>{{ $caption }}</small></div>
     @endforeach
 </div>
+@if($isAdmin) @include('dashboard-employee-work') @endif
 <div class="dashboard-grid">
     <section class="panel chart-panel">
         <div class="panel-title"><div><h2>حركة التسجيل</h2><span class="help">عدد العائديات خلال آخر سبعة أيام</span></div><span class="pill">{{ $days->sum('count') }} عائدية</span></div>
@@ -48,9 +54,9 @@
     </section>
     <section class="panel">
         @if($isAdmin)
-            <div class="panel-title"><h2>مساهمة الموظفين هذا الشهر</h2><x-icon name="users" /></div>
-            @foreach($employees as $employee)<div class="employee-row"><span class="avatar">{{ mb_substr($employee->name, 0, 1) }}</span><div><strong>{{ $employee->name }}</strong><small>{{ $employee->role === 'admin' ? 'مدير' : 'موظف' }}</small></div><span class="pill">{{ $employee->month_count }} عائدية</span></div>@endforeach
-            <a class="btn btn-secondary full-width" href="{{ route('employees.index') }}">إدارة الموظفين</a>
+            <div class="panel-title"><h2>متابعة الفريق</h2><x-icon name="users" /></div>
+            <p class="muted">اختر موظفاً وفترة من تقرير الإنجاز لعرض عائدياته وحالاتها وتنزيل التقرير.</p>
+            <div class="actions"><a class="btn btn-primary" href="{{ route('reports.daily') }}">إنجاز الموظفين والتقارير</a><a class="btn btn-secondary" href="{{ route('employees.index') }}">إدارة الحسابات</a></div>
         @else
             <div class="panel-title"><h2>تسجيل واضح من البداية</h2><x-icon name="check" /></div>
             <p class="muted">تحقّق من الجهة المرسلة ورقم اللوحة قبل الحفظ. يُسجّل النظام اسمك وتاريخ اليوم تلقائياً.</p>
