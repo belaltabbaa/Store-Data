@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'required' => 'حقل :attribute مطلوب.',
+    'required_with' => 'حقل :attribute مطلوب عند إدخال :values.',
+    'string' => 'يجب أن يكون :attribute نصاً.',
+    'email' => 'يرجى إدخال بريد إلكتروني صالح.',
+    'unique' => ':attribute مستخدم مسبقاً.',
+    'confirmed' => 'تأكيد :attribute غير مطابق.',
+    'current_password' => 'كلمة المرور الحالية غير صحيحة.',
+    'min' => ['string' => 'يجب ألا يقل :attribute عن :min أحرف.', 'numeric' => 'يجب ألا يقل :attribute عن :min.'],
+    'max' => ['string' => 'يجب ألا يتجاوز :attribute :max حرفاً.'],
+    'in' => 'القيمة المختارة لحقل :attribute غير صالحة.',
+    'exists' => 'القيمة المختارة لحقل :attribute غير موجودة.',
+    'integer' => 'يجب أن يكون :attribute رقماً صحيحاً.',
+    'boolean' => 'القيمة المختارة لحقل :attribute غير صحيحة.',
+    'array' => 'صيغة :attribute غير صحيحة.',
+    'distinct' => 'يحتوي :attribute على قيمة مكررة.',
+    'present' => 'حقل :attribute يجب أن يكون موجوداً.',
+    'date' => 'يرجى إدخال تاريخ صالح في :attribute.',
+    'date_format' => 'صيغة :attribute غير صحيحة (:format).',
+    'after_or_equal' => 'يجب أن يكون :attribute مساوياً لـ :date أو بعده.',
+    'regex' => 'صيغة :attribute غير صحيحة.',
+    'lowercase' => 'يجب كتابة :attribute بأحرف صغيرة.',
+    'attributes' => ['q' => 'البحث', 'reference_number' => 'الرقم المرجعي', 'role' => 'الصلاحية', 'is_active' => 'حالة الحساب', 'name' => 'الاسم', 'email' => 'البريد الإلكتروني', 'username' => 'اسم المستخدم', 'password' => 'كلمة المرور', 'sender' => 'الجهة المرسلة', 'request_type' => 'نوع العائدية', 'status' => 'الحالة', 'category' => 'التصنيف', 'plate_number' => 'رقم اللوحة', 'notes' => 'الملاحظات', 'date' => 'التاريخ', 'from_date' => 'تاريخ البداية', 'to_date' => 'تاريخ النهاية', 'user_id' => 'الموظف', 'week' => 'الأسبوع', 'month' => 'الشهر', 'page' => 'رقم الصفحة'],
+];

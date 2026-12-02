@@ -1,61 +1,111 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# نظام تسجيل عائديات المركبات
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+تطبيق Laravel بواجهة عربية من اليمين إلى اليسار لتسجيل العائديات وربط كل سجل بالموظف الذي أنشأه. يحتفظ التعديل بالموظف الأصلي، ويسجل اسم آخر موظف عدّل السجل ووقت التعديل.
 
-## About Laravel
+## التشغيل على Windows
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1. يتطلب PHP 8.2 أو أحدث وComposer، وإضافات SQLite وGD وmbstring وXML وZIP.
+2. عند تنزيل المشروع أول مرة، نفّذ `composer install`. فعّل GD في إعدادات PHP إن طلب Composer ذلك.
+3. شغّل `start_server.bat` من مجلد المشروع، واترك نافذته مفتوحة.
+4. افتح الرابط الذي يظهر في نافذة التشغيل، والافتراضي [التطبيق المحلي](http://127.0.0.1:8081).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+ملف التشغيل يستخدم مساره الحالي تلقائياً، وينشئ `.env` عند غيابه، ويطبق migrations ثم ينشئ المدير عند عدم وجوده. يُعرض اسم المستخدم وكلمة المرور العشوائية مرة واحدة في نافذة التشغيل عند إنشاء الحساب. لا يعيد التشغيل تعيين كلمة المرور. لإنهاء الخادم اضغط `Ctrl+C`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### التعايش مع XAMPP وLaragon
 
-## Learning Laravel
+المشغّل يستخدم PHP فقط على منفذ مستقل، ولا يشغّل أو يوقف Apache أو MySQL، ولا يغيّر إعدادات البرامج الأخرى. يبحث عن PHP 8.2+ في Laragon أولاً (`C:/laragon` أو `D:/laragon`)، ثم XAMPP، ثم PATH. تبقى قاعدة البيانات SQLite مستقلة عن MySQL الخاص بالبرامج الأخرى.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+إذا كان 8081 مستخدماً، يجرّب المشغّل المنافذ التالية حتى يجد منفذاً متاحاً. اطلب منفذاً آخر أو افحص البيئة دون تشغيل الخادم:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bat
+start_server.bat --port=8090
+start_server.bat --check
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+لتحديد PHP من مسار تثبيت مختلف، استخدم متغيراً لهذه النافذة فقط قبل تشغيل المشغّل:
 
-## Laravel Sponsors
+```bat
+set "AIDIYAT_PHP=E:\Laragon\bin\php\php-8.3\php.exe"
+start_server.bat
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+استبدل المسار بالموجود على جهازك. يُفعّل المشغّل GD للعملية المحلية عند الحاجة، دون تعديل `php.ini`. كما يضبط عنوان APP_URL لعملية التشغيل فقط؛ روابط الواجهة تتبع اسم المضيف والمنفذ الفعليين.
 
-### Premium Partners
+إذا فضّلت تشغيل البرنامج من Apache الموجود في XAMPP أو Laragon، اجعل DocumentRoot يشير إلى مجلد `public`، وفعّل `mod_rewrite` و`AllowOverride All`. يوجد مثال إعداد في `deploy/apache-vhost.conf.example`. اضبط اسم المضيف ومسار المشروع والمنفذ بحسب جهازك و`APP_URL` في `.env`، ثم نفّذ `php artisan config:clear`. لا تشغّل Apache آخر على منفذ Apache المستخدم حالياً. فعّل إضافات PHP اللازمة في إعدادات نسخة PHP التي يستخدمها Apache.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+للبرنامج اسم جلسة وكوكي «تذكرني» وبادئة كاش خاصة بالتثبيت، ولا يكتب كوكي XSRF-TOKEN المشتركة بين بعض تطبيقات Laravel المحلية. نماذج الويب تظل محمية عبر حقل CSRF الخاص بكل جلسة، وAPI يستخدم Bearer tokens كما هو موضح أدناه.
 
-## Contributing
+### الوضع الفاتح والداكن
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+زر الشمس/القمر أعلى الصفحة متاح قبل الدخول وبعده. يتبع البرنامج تفضيل النظام عند أول زيارة، ويحفظ الاختيار اليدوي في المتصفح لهذا الموقع. يشمل الوضعان الصفحات والنماذج والجداول والإحصائيات؛ الطباعة وتصدير PDF يبقيان بخلفية بيضاء مناسبة للورق.
 
-## Code of Conduct
+الواجهة تستخدم ملفات CSS وJavaScript محلية؛ لا تحتاج إلى npm أو اتصال بالإنترنت للتصميم. أدوات Vite الموجودة اختيارية وليست مطلوبة لتشغيل الواجهات الحالية.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## الحسابات والصلاحيات
 
-## Security Vulnerabilities
+- المدير: لوحة متابعة، جميع السجلات، البحث والتصدير، التعديل والأرشفة والاسترجاع، إدارة الموظفين، سجل النشاط والنسخ الاحتياطي.
+- الموظف: إضافة العائديات وعرض سجلاته والبحث فيها. لا يستطيع قراءة سجلات الموظفين الآخرين أو تعديلها عبر الواجهة أو API.
+- التسجيل العام مغلق افتراضياً؛ ينشئ المدير حسابات الموظفين من لوحة الإدارة. يمكن تفعيل التسجيل الذاتي عبر `ALLOW_SELF_REGISTRATION=true` عند الحاجة؛ عند تفعيله يمنح التسجيل من الموقع أو API صلاحية موظف فقط.
+- اضغط اسم الحساب أعلى الصفحة لتغيير كلمة المرور.
+- الدخول باسم مستخدم وكلمة مرور؛ لا يحتاج الموظف إلى بريد إلكتروني. اسم المستخدم فريد، من 3 إلى 64 حرفاً، ويقبل العربية والإنكليزية والأرقام والنقطة والشرطة والشرطة السفلية دون مسافات، ولا يفرّق بين الأحرف الإنكليزية الكبيرة والصغيرة.
+- من صفحة الموظفين يمكن للمدير إضافة موظف وتحديث اسمه واسم مستخدمه وصلاحيته وإعادة تعيين كلمة مروره. إيقاف الحساب يحافظ على سجلاته ويلغي جلساته وتوكناته. لا يمكن للمدير إيقاف حسابه أو نزع صلاحياته عن نفسه.
+- عند نسيان كلمة المرور يتواصل الموظف مع المدير مستخدماً اسم حسابه، ليعيد المدير تعيينها من إدارة الموظفين.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+اسم مستخدم المدير الافتراضي عند أول إنشاء هو `admin`. يمكن تحديد `INITIAL_ADMIN_USERNAME` و`INITIAL_ADMIN_PASSWORD` في `.env` قبل أول seeding. لا توجد كلمة مرور ثابتة في الكود. لتغيير كلمة مرور حساب من الطرفية عند فقدانها، استخدم `php artisan account:password اسم_المستخدم` وأدخل كلمة المرور الجديدة في الحقل المخفي.
 
-## License
+عند تحديث نسخة أقدم، يولّد الترحيل أسماء مستخدمين من الجزء السابق لـ `@` في البريد القديم، ويضيف لاحقة عند التكرار. يعرضها المدير من صفحة الموظفين، ويمكن تعديلها. تبقى كلمات المرور والسجلات وارتباطها بالموظفين محفوظة، وكذلك تبقى النسخ الاحتياطية القديمة قابلة للاستعادة.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## البيانات والنسخ الاحتياطية
+
+الإعداد المحلي يستخدم SQLite في `database/database.sqlite`، والتوقيت `Asia/Damascus`. احتفظ بنسخة احتياطية من هذا الملف ومن `.env` في مكان خاص. أوقف الخادم قبل نسخ قاعدة SQLite لضمان نسخة متسقة. ملفات البيانات و`.env` غير مدرجة في Git.
+
+من صفحة **النسخ الاحتياطي** يستطيع المدير إنشاء وتنزيل نسخة JSON من الحسابات والعائديات (بما فيها المؤرشفة) وسجل النشاط. النسخ موجودة في `storage/app/private/backups`، وتنزيلها يتطلب حساب مدير فعّال. تتضمن النسخة بصمات كلمات المرور وليست كلمات المرور بنصها، ولا تتضمن جلسات الدخول أو توكنات API أو مفتاح التطبيق. احتفظ بالنسخة في مكان خاص خارج الجهاز.
+
+للاستعادة على جهاز أو قاعدة جديدة:
+
+1. ثبّت اعتماديات المشروع وجهّز `.env` بمفتاح تطبيق صالح.
+2. اختر ملف SQLite جديداً وفارغاً، مثلاً `database/restored.sqlite`، واضبط `DB_DATABASE` عليه. احتفظ بقاعدة العمل القديمة كما هي.
+3. نفّذ `php artisan config:clear` ثم `php artisan migrate --force` دون تشغيل seeding.
+4. نفّذ `php artisan backup:restore "D:/Backups/aidiyat-backup.json"` مع المسار الفعلي للنسخة.
+5. شغّل `start_server.bat` وسجّل الدخول ببيانات الحساب الموجودة وقت النسخ.
+
+الاستعادة ترفض الكتابة على قاعدة تحتوي حسابات أو سجلات، وتنفّذ إدخال البيانات ضمن معاملة واحدة. الحجم المدعوم للنسخة عند الاستعادة حتى 50 MB.
+
+## سير العمل والسجلات
+
+- لوحة المتابعة تعرض العدد الإجمالي وعائديات اليوم وحركة آخر سبعة أيام وتوزيع الأنواع، مع أحدث السجلات والنشاطات. الموظف يرى بياناته فقط.
+- الرقم المرجعي اختياري لتسجيل رقم الكتاب أو الطلب. البحث الشامل يشمل الجهة والمرجع واللوحة والملاحظات، ويمكن دمجه مع فلاتر التاريخ والموظف والحالة.
+- زر **تصدير النتائج Excel** يصدّر جميع نتائج البحث الحالية، وليس صفحة واحدة فقط.
+- بطاقة العائدية تتضمن اسم المسجّل وآخر معدّل وتاريخ التسجيل، مع زر طباعة وسجل القيم قبل التعديل وبعده.
+- **الأرشفة** تستبدل الحذف الدائم: تُستبعد العائدية من السجل والإحصائيات والتقارير، وتبقى قابلة للاستعادة من صفحة الأرشيف.
+
+لتشغيل قاعدة MySQL بدلاً من SQLite، اضبط `DB_CONNECTION` و`DB_HOST` و`DB_PORT` و`DB_DATABASE` و`DB_USERNAME` و`DB_PASSWORD` ثم نفّذ `php artisan config:clear` و`php artisan migrate`. تغيير الإعداد لا ينقل بيانات SQLite إلى MySQL تلقائياً. لا تستخدم `migrate:fresh` على قاعدة تحتوي سجلات مطلوبة.
+
+## التقارير
+
+تقارير يومية وأسبوعية وشهرية، مع إحصائيات للحالات والأنواع. التصدير متاح بصيغ Excel وPDF وWord لكل الفترات، ويستخدم الفترة المختارة نفسها، حتى عندما تكون فارغة. يحفظ Excel أصفار أرقام اللوحات ويكتب محتوى المستخدم كنص لمنع تفسيره كصيغ.
+
+## API
+
+- `POST /api/register`: متاح فقط عند تفعيل التسجيل الذاتي؛ الحقول `name` و`username` و`password` و`password_confirmation`. إرسال `role` لا يمنح صلاحية مدير.
+- `POST /api/login`: الحصول على توكن باستخدام `username` و`password`.
+- `POST /api/details`: تسجيل عائدية باسم صاحب التوكن وتاريخ اليوم.
+- `GET /api/getmydetails`: سجلات الموظف مع بيانات الصفحات داخل `pagination`.
+- `GET /api/details` و`GET|PUT|PATCH|DELETE /api/details/{id}`: للمدير فقط.
+- `DELETE` يؤرشف العائدية؛ استعادتها تتم من واجهة المدير. الحسابات الموقوفة لا تستطيع استخدام API حتى لو كان لديها توكن قديم.
+- `POST /api/logout`: إلغاء التوكن المستخدم.
+
+أرسل التوكن في `Authorization: Bearer TOKEN`، واستخدم `Accept: application/json`. فلاتر السجلات: `q` للبحث الشامل، و`from_date` و`to_date` و`date` و`plate_number` و`status` و`category` و`request_type`، بالإضافة إلى `user_id` للمدير. يدعم الحفظ `reference_number` اختيارياً. تعديل API يحافظ على تاريخ السجل عند عدم إرسال `date`.
+
+## التحقق والتطوير
+
+```text
+php artisan test
+php artisan view:cache
+composer audit --locked
+node --test tests/Browser/theme.test.mjs
+```
+
+الاختبارات تستخدم قاعدة SQLite مؤقتة في الذاكرة، وتشمل الحفظ ونسبة السجل للموظف والصلاحيات والفلاتر وحدود الفترات والتصدير وتغيير كلمة المرور. لا تكتب بيانات اختبار في قاعدة التطبيق.
+
+الخادم المرفق للتشغيل المحلي على الجهاز. عند النشر، استخدم خادم ويب مناسباً مع `public` كمجلد الجذر و`APP_DEBUG=false`، واضبط عنوان التطبيق والبريد والنسخ الاحتياطية وفق بيئة التشغيل.

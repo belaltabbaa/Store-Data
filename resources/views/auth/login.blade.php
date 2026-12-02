@@ -1,140 +1,29 @@
 @extends('layouts.app')
-
 @section('title', 'تسجيل الدخول')
-
 @section('content')
-<style>
-    .login-wrapper {
-        max-width: 480px;
-        margin: 40px auto;
-        background-color: #023634;
-        padding: 30px;
-        border-radius: 15px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-        border: 1px solid #0b5c55;
-    }
-
-    .login-wrapper h3 {
-        text-align: center;
-        color: #ffd369;
-        margin-bottom: 25px;
-        font-weight: bold;
-    }
-
-    label {
-        color: #ffd369;
-        font-weight: 600;
-    }
-
-    input[type="email"],
-    input[type="password"] {
-        background-color: #02514D !important;
-        color: #ffffff !important;
-        border: 1px solid #ffd369 !important;
-        border-radius: 8px;
-        padding: 10px;
-    }
-
-    input::placeholder {
-        color: #ddd;
-    }
-
-    .btn-gold {
-        background-color: #ffd369;
-        color: #013432;
-        font-weight: bold;
-        border: none;
-        border-radius: 8px;
-        padding: 10px 20px;
-        transition: 0.3s;
-    }
-
-    .btn-gold:hover {
-        background-color: #ffdf7e;
-        transform: scale(1.03);
-    }
-
-    .link-muted {
-        color: #ccc;
-        font-size: 14px;
-    }
-
-    .link-muted:hover {
-        color: #fff;
-    }
-
-    .register-link {
-        color: #ffd369;
-        font-weight: bold;
-        text-decoration: none;
-    }
-
-    .register-link:hover {
-        color: #ffdf7e;
-    }
-
-    .checkbox-label {
-        color: #ddd;
-    }
-
-    .error-text {
-        color: #ffaaaa;
-        font-size: 14px;
-    }
-</style>
-
-<div class="login-wrapper">
-    <h3>🔐 تسجيل الدخول إلى النظام</h3>
-
-    @if (session('status'))
-        <div class="alert alert-success text-center">{{ session('status') }}</div>
-    @endif
-
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
-
-        <!-- البريد الإلكتروني -->
-        <div class="mb-3">
-            <label for="email">البريد الإلكتروني</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}"
-                class="form-control" required autofocus autocomplete="username"
-                placeholder="example@email.com">
-            @error('email')
-                <div class="error-text">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <!-- كلمة المرور -->
-        <div class="mb-3">
-            <label for="password">كلمة المرور</label>
-            <input id="password" type="password" name="password"
-                class="form-control" required autocomplete="current-password"
-                placeholder="••••••••">
-            @error('password')
-                <div class="error-text">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <!-- تذكرني -->
-        <div class="form-check mb-3">
-            <input type="checkbox" class="form-check-input" id="remember" name="remember">
-            <label class="form-check-label checkbox-label" for="remember">تذكرني</label>
-        </div>
-
-        <!-- الأزرار -->
-        <div class="d-flex justify-content-between align-items-center mt-4">
-            @if (Route::has('password.request'))
-                <a href="{{ route('password.request') }}" class="link-muted">هل نسيت كلمة المرور؟</a>
-            @endif
-
-            <button type="submit" class="btn-gold">تسجيل الدخول</button>
-        </div>
-
-        <!-- رابط التسجيل -->
-        <div class="text-center mt-4">
-            <span>ليس لديك حساب؟</span>
-            <a href="{{ route('register') }}" class="register-link">إنشاء حساب جديد</a>
-        </div>
-    </form>
+<div class="login-layout">
+    <section class="login-intro">
+        <div class="login-emblem"><x-icon name="car" /></div>
+        <div class="eyebrow">مساحة عمل فريق التسجيل</div>
+        <h1>إدارة عائديات المركبات،<br>بكل وضوح.</h1>
+        <p>سجّل الطلبات، تابع إنجازها، وارجع إلى تفاصيل كل معاملة عند الحاجة.</p>
+        <div class="login-feature"><x-icon name="records" /><div><strong>سجل منظّم</strong><small>بحث باللوحة والمرجع والجهة والتاريخ</small></div></div>
+        <div class="login-feature"><x-icon name="users" /><div><strong>مسؤولية واضحة</strong><small>كل عائدية باسم الموظف الذي سجّلها</small></div></div>
+        <div class="login-feature"><x-icon name="chart" /><div><strong>متابعة مستمرة</strong><small>تقارير، سجل تغييرات، ونسخ احتياطي</small></div></div>
+    </section>
+    <section class="auth-shell panel login-form-panel">
+        <div class="eyebrow">أهلاً بعودتك</div><h2>تسجيل الدخول</h2><p class="muted">أدخل بيانات حسابك للمتابعة إلى مساحة العمل.</p>
+        <form method="POST" action="{{ route('login') }}">@csrf
+            <div class="field"><label for="username">اسم المستخدم</label><input id="username" type="text" name="username" value="{{ old('username') }}" placeholder="مثال: ahmad" maxlength="64" required autofocus autocomplete="username"></div>
+            <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" name="password" required autocomplete="current-password"></div>
+            <div class="auth-options"><label class="checkbox"><input type="checkbox" name="remember" @checked(old('remember'))>تذكرني</label><a href="{{ route('password.request') }}">نسيت كلمة المرور؟</a></div>
+            <button class="btn btn-primary" type="submit">تسجيل الدخول <x-icon name="arrow" /></button>
+        </form>
+        @if(config('auth.allow_registration'))
+            <div class="auth-footer">موظف جديد؟ <a href="{{ route('register') }}">إنشاء حساب موظف</a></div>
+        @else
+            <div class="auth-footer">للحصول على حساب، تواصل مع مدير النظام.</div>
+        @endif
+    </section>
 </div>
 @endsection

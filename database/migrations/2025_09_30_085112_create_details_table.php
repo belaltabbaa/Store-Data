@@ -15,16 +15,16 @@ return new class extends Migration
         Schema::create('details', function (Blueprint $table) {
             $table->id();
             $table->string('sender'); // الجهة المرسلة
-            $table->enum('request_type', ['كشف اطلاع','حادث سير','حالة خطف','حالة سرقة','بيان مركبات']); // نوع العائدية
+            $table->enum('request_type', ['كشف اطلاع', 'حادث سير', 'حالة خطف', 'حالة سرقة', 'بيان مركبات']); // نوع العائدية
             $table->unsignedBigInteger('user_id'); // الموظف المرسل
             $table->string('plate_number')->nullable();
-            $table->date('date')->default(DB::raw('CURRENT_DATE')); // تاريخ الانجاز/الإرسال
-            $table->enum('status', ['تم التسليم','غير موجودة'])->default('غير موجودة'); // وضع العائدية
-            $table->enum('category', ['مدنية','عسكرية','امنية','دبلوماسية'])->default('مدنية'); // نوع العائدية (المؤسسية)
+            $table->date('date')->default(DB::raw('CURRENT_TIMESTAMP'));
+            $table->enum('status', ['تم التسليم', 'غير موجودة'])->default('غير موجودة'); // وضع العائدية
+            $table->enum('category', ['مدنية', 'عسكرية', 'امنية', 'دبلوماسية'])->default('مدنية'); // نوع العائدية (المؤسسية)
             $table->text('notes')->nullable();
             $table->timestamps();
 
-             $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
 
             // فهارس للبحث والتقارير
             $table->index(['date']);

@@ -1,0 +1,11 @@
+<form method="GET" action="{{ $filterRoute }}" class="panel filters" aria-label="البحث في العائديات">
+    <div class="field search-wide"><label for="q">بحث شامل</label><input id="q" name="q" value="{{ request('q') }}" maxlength="255" placeholder="الجهة، الرقم المرجعي، اللوحة، أو الملاحظات"></div>
+    <div class="field"><label for="plate_number">رقم اللوحة أو الهيكل</label><input id="plate_number" name="plate_number" value="{{ request('plate_number') }}" maxlength="50" placeholder="ابحث برقم المركبة"></div>
+    <div class="field"><label for="from_date">من تاريخ</label><input id="from_date" name="from_date" type="date" value="{{ request('from_date') }}"></div>
+    <div class="field"><label for="to_date">إلى تاريخ</label><input id="to_date" name="to_date" type="date" value="{{ request('to_date') }}"></div>
+    @isset($users)<div class="field"><label for="user_id">الموظف المسجّل</label><select id="user_id" name="user_id"><option value="">جميع الموظفين</option>@foreach($users as $user)<option value="{{ $user->id }}" @selected((string)request('user_id') === (string)$user->id)>{{ $user->name }}</option>@endforeach</select></div>@endisset
+    <div class="field"><label for="request_type">نوع العائدية</label><select id="request_type" name="request_type"><option value="">جميع الأنواع</option>@foreach(\App\Models\Details::REQUEST_TYPES as $type)<option @selected(request('request_type') === $type)>{{ $type }}</option>@endforeach</select></div>
+    <div class="field"><label for="status">الحالة</label><select id="status" name="status"><option value="">جميع الحالات</option>@foreach(\App\Models\Details::STATUSES as $status)<option @selected(request('status') === $status)>{{ $status }}</option>@endforeach</select></div>
+    <div class="field"><label for="category">التصنيف</label><select id="category" name="category"><option value="">جميع التصنيفات</option>@foreach(\App\Models\Details::CATEGORIES as $category)<option value="{{ $category }}" @selected(request('category') === $category)>{{ $category === 'امنية' ? 'أمنية' : $category }}</option>@endforeach</select></div>
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">بحث</button><a class="btn btn-secondary" href="{{ $filterRoute }}">مسح</a></div>
+</form>

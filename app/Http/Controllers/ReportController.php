@@ -2,268 +2,213 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DetailFilterRequest;
 use App\Models\Details;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Mpdf\Mpdf;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\IOFactory;
-use Mpdf\Mpdf;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 
 class ReportController extends Controller
 {
-    // ------------------------- تقرير أسبوعي -------------------------
+    private const HEADERS = ['التاريخ', 'الجهة المرسلة', 'رقم اللوحة', 'نوع العائدية', 'الموظف', 'الحالة', 'التصنيف', 'ملاحظات', 'الرقم المرجعي'];
+
+    public function daily(Request $request)
+    {
+        $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $period = $request->input('date') ?: now()->toDateString();
+
+        return $this->report('daily', $period, Carbon::parse($period), Carbon::parse($period));
+    }
+
     public function weekly(Request $request)
     {
-        $week = $request->get('week', now()->format('Y-\WW'));
-        [$year, $weekNumber] = explode('-W', $week);
+        [$start, $end] = $this->getWeekRange($request);
 
-        $startOfWeek = Carbon::now()->setISODate((int)$year, (int)$weekNumber)->startOfWeek();
-        $endOfWeek   = Carbon::now()->setISODate((int)$year, (int)$weekNumber)->endOfWeek();
-
-        $details = Details::whereBetween('date', [
-            $startOfWeek->format('Y-m-d 00:00:00'),
-            $endOfWeek->format('Y-m-d 23:59:59')
-        ])->with('user')->orderBy('date')->get();
-
-        $totalByType = $details->groupBy('request_type')
-            ->map(fn($items, $type) => [
-                'type' => $type,
-                'count' => $items->count()
-            ])->values();
-
-        $weekLabel = $startOfWeek->format('Y/m/d') . ' - ' . $endOfWeek->format('Y/m/d');
-
-        return view('reports.weekly', compact('details', 'week', 'weekLabel', 'totalByType'));
+        return $this->report('weekly', $start->format('o-\WW'), $start, $end);
     }
 
-    // ------------------------- تقرير شهري -------------------------
     public function monthly(Request $request)
     {
-        $month = $request->month ?? now()->format('Y-m');
-        $year  = substr($month, 0, 4);
-        $m     = substr($month, 5, 2);
+        [$start, $end] = $this->getMonthRange($request);
 
-        $details = Details::whereYear('date', $year)
-            ->whereMonth('date', $m)
-            ->with('user')
-            ->orderBy('date', 'asc')
-            ->get();
-
-        $totalByType = $details->groupBy('request_type')
-            ->map(fn($items, $type) => [
-                'type' => $type,
-                'count' => $items->count()
-            ])->values();
-
-        return view('reports.monthly', compact('details', 'month', 'totalByType'));
+        return $this->report('monthly', $start->format('Y-m'), $start, $end);
     }
 
-    // ------------------------- تصدير Excel -------------------------
-    public function exportExcel(Request $request, $type = 'weekly')
+    private function report(string $type, string $period, Carbon $start, Carbon $end)
     {
-        [$start, $end] = $type === 'weekly'
-            ? $this->getWeekRange($request)
-            : $this->getMonthRange($request);
+        $details = $this->reportQuery($start, $end)->get();
+        $totalByType = $details->countBy('request_type');
 
+        return view('reports.index', compact('type', 'period', 'start', 'end', 'details', 'totalByType'));
+    }
+
+    public function exportExcel(Request $request, string $type = 'weekly')
+    {
+        [$start, $end] = $this->range($request, $type);
         $rows = $this->getReportRows($start, $end);
-        $rowsCollection = collect($rows);
 
-        $totalByType = $rowsCollection->groupBy('نوع العائدية')
-            ->map(fn($items, $type) => ['type' => $type, 'count' => $items->count()])
-            ->values();
+        return $this->excelResponse($rows, "{$type}_report_{$start->toDateString()}.xlsx");
+    }
 
-        $spreadsheet = new Spreadsheet();
+    public function exportFiltered(DetailFilterRequest $request)
+    {
+        $rows = Details::with('user')->filter($request->validated())->orderBy('date')->orderBy('id')->get()->map(fn ($detail) => $this->reportRow($detail))->all();
+
+        return $this->excelResponse($rows, 'vehicle_records_'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    private function excelResponse(array $rows, string $filename)
+    {
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setRightToLeft(true); // اجعل الجدول RTL
+        $sheet->setRightToLeft(true);
+        $sheet->fromArray(self::HEADERS, null, 'A1');
+        $sheet->getStyle('A1:I1')->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $sheet->getStyle('A1:I1')->getFill()->setFillType('solid')->getStartColor()->setRGB('02514D');
 
-        // رؤوس الجدول
-        $headers = array_keys($rows[0]);
-        $sheet->fromArray($headers, null, 'A1');
-        $sheet->getStyle('A1:H1')->getFont()->setBold(true)->getColor()->setRGB('FFD369');
-        $sheet->getStyle('A1:H1')->getFill()
-            ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-            ->getStartColor()->setRGB('02514D');
-
-        // الصفوف التفصيلية
-        $i = 2;
-        foreach ($rows as $row) {
-            $sheet->fromArray(array_values($row), null, "A{$i}");
-            if ($i % 2 == 0) {
-                $sheet->getStyle("A{$i}:H{$i}")->getFill()
-                    ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-                    ->getStartColor()->setRGB('E6F2F2');
+        foreach ($rows as $index => $row) {
+            foreach (array_values($row) as $column => $value) {
+                // Preserve plate numbers and treat user content as text, never formulas.
+                $sheet->setCellValueExplicit([$column + 1, $index + 2], (string) ($value ?? ''), DataType::TYPE_STRING);
             }
-            $i++;
         }
 
-        // صف الإجمالي
-        $i++;
-        $sheet->setCellValue("A{$i}", 'إجمالي العائدات حسب النوع:');
-        $sheet->mergeCells("A{$i}:G{$i}");
-        $sheet->setCellValue("H{$i}", implode(', ', $totalByType->map(fn($t) => "{$t['type']}: {$t['count']}")->toArray()));
-        $sheet->getStyle("A{$i}:H{$i}")->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
-        $sheet->getStyle("A{$i}:H{$i}")->getFill()
-            ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-            ->getStartColor()->setRGB('014642');
-        $sheet->getStyle('A1:H' . $i)
-            ->getAlignment()
-            ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT)
-            ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-
-
-        foreach (range('A', 'H') as $col) {
-            $sheet->getColumnDimension($col)->setAutoSize(true);
+        $totalRow = count($rows) + 3;
+        $sheet->setCellValue("A{$totalRow}", 'إجمالي العائديات');
+        $sheet->setCellValue("B{$totalRow}", count($rows));
+        $sheet->getStyle("A1:I{$totalRow}")->getAlignment()->setHorizontal('right')->setWrapText(true);
+        foreach (range('A', 'I') as $column) {
+            $sheet->getColumnDimension($column)->setWidth($column === 'H' ? 45 : 24);
         }
+        $sheet->freezePane('A2');
+        $sheet->setAutoFilter('A1:I'.max(1, count($rows) + 1));
 
-        $filename = "{$type}_report_{$start->format('Y-m-d')}_to_{$end->format('Y-m-d')}.xlsx";
-        $writer = new Xlsx($spreadsheet);
         return response()->streamDownload(
-            fn() => $writer->save('php://output'),
+            fn () => (new Xlsx($spreadsheet))->save('php://output'),
             $filename,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
         );
     }
 
-    // ------------------------- تصدير Word -------------------------
-
-    //     public function exportWord(Request $request, $type = 'weekly')
-    // {
-    //     [$start, $end] = $type === 'weekly'
-    //         ? $this->getWeekRange($request)
-    //         : $this->getMonthRange($request);
-
-    //     $rows = $this->getReportRows($start, $end);
-    //     $rowsCollection = collect($rows);
-
-    //     $totalByType = $rowsCollection->groupBy('نوع العائدية')
-    //         ->map(fn($items, $type) => ['type' => $type, 'count' => $items->count()])
-    //         ->values();
-
-    //     $phpWord = new PhpWord();
-
-    //     // إنشاء قسم RTL كامل
-    //     $section = $phpWord->addSection([
-    //         'rtl' => true,
-    //         'marginLeft' => 600,
-    //         'marginRight' => 600,
-    //     ]);
-
-    //     // عنوان التقرير
-    //     $section->addText(
-    //         "تقرير {$type} من {$start->format('Y-m-d')} إلى {$end->format('Y-m-d')}",
-    //         ['bold' => true, 'size' => 14],
-    //         ['align' => 'right']
-    //     );
-    //     $section->addTextBreak();
-
-    //     // إعداد الجدول
-    //     $tableStyle = [
-    //         'borderSize' => 6,
-    //         'borderColor' => '02514D',
-    //         'cellMargin' => 50,
-    //         'alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::END
-    //     ];
-    //     $phpWord->addTableStyle('myTable', $tableStyle);
-    //     $table = $section->addTable('myTable');
-
-    //     // رؤوس الجدول
-    //     $headers = array_keys($rows[0]);
-    //     $table->addRow();
-    //     foreach ($headers as $header) {
-    //         $table->addCell(2000, ['bgColor' => '02514D'])
-    //             ->addText($header, ['bold' => true, 'color' => 'FFD369'], ['align' => 'center']);
-    //     }
-
-    //     // الصفوف التفصيلية مع ألوان متناوبة
-    //     $i = 0;
-    //     foreach ($rows as $row) {
-    //         $table->addRow();
-    //         foreach ($row as $value) {
-    //             $bgColor = $i % 2 === 0 ? 'E6F2F2' : null;
-    //             $table->addCell(2000, $bgColor ? ['bgColor' => $bgColor] : [])
-    //                 ->addText($value ?? '-', [], ['align' => 'right']); // RTL
-    //         }
-    //         $i++;
-    //     }
-
-    //     // صف الإجمالي بلون مختلف
-    //     $table->addRow();
-    //     $totalCell = $table->addCell(2000 * (count($headers) - 1), ['bgColor' => '014642']);
-    //     $totalCell->addText('إجمالي العائدات حسب النوع:', ['bold' => true, 'color' => 'FFFFFF'], ['align' => 'right']);
-
-    //     $countCell = $table->addCell(2000, ['bgColor' => '014642']);
-    //     $countCell->addText(
-    //         implode(', ', $totalByType->map(fn($t) => "{$t['type']}: {$t['count']}")->toArray()),
-    //         ['bold' => true, 'color' => 'FFFFFF'],
-    //         ['align' => 'right']
-    //     );
-
-    //     $filename = "{$type}_report_{$start->format('Y-m-d')}.docx";
-    //     $writer = IOFactory::createWriter($phpWord, 'Word2007');
-
-    //     return response()->streamDownload(
-    //         fn() => $writer->save('php://output'),
-    //         $filename,
-    //         ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-    //     );
-    // }
-
-
-
-    // ------------------------- تصدير PDF -------------------------
-    public function exportPdf(Request $request, $type = 'weekly')
+    public function exportWord(Request $request, string $type = 'weekly')
     {
-        [$start, $end] = $type === 'weekly' ? $this->getWeekRange($request) : $this->getMonthRange($request);
+        [$start, $end] = $this->range($request, $type);
+        $rows = $this->getReportRows($start, $end);
+        Settings::setOutputEscapingEnabled(true);
+        $word = new PhpWord;
+        $word->setDefaultFontName('Arial');
+        $section = $word->addSection(['orientation' => 'landscape', 'marginLeft' => 600, 'marginRight' => 600]);
+        $paragraph = ['alignment' => 'right', 'bidi' => true];
+        $section->addText('تقرير العائديات: '.$start->toDateString().' — '.$end->toDateString(), ['bold' => true, 'size' => 16], $paragraph);
+        $table = $section->addTable(['borderSize' => 6, 'borderColor' => 'CCCCCC', 'bidiVisual' => true]);
+        $table->addRow();
+        foreach (self::HEADERS as $header) {
+            $table->addCell(1800, ['bgColor' => '02514D'])->addText($header, ['bold' => true, 'color' => 'FFFFFF'], $paragraph);
+        }
+        foreach ($rows as $row) {
+            $table->addRow();
+            foreach ($row as $value) {
+                $table->addCell(1800)->addText((string) ($value ?? '—'), ['rtl' => true], $paragraph);
+            }
+        }
+        $section->addText('إجمالي العائديات: '.count($rows), ['bold' => true], $paragraph);
+
+        return response()->streamDownload(
+            fn () => IOFactory::createWriter($word, 'Word2007')->save('php://output'),
+            "{$type}_report_{$start->toDateString()}.docx",
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+        );
+    }
+
+    public function exportPdf(Request $request, string $type = 'weekly')
+    {
+        [$start, $end] = $this->range($request, $type);
         $rows = $this->getReportRows($start, $end);
         $totalByType = collect($rows)->groupBy('نوع العائدية')
-            ->map(fn($items, $type) => ['type' => $type, 'count' => $items->count()])
-            ->values();
+            ->map(fn ($items, $name) => ['type' => $name, 'count' => $items->count()])->values();
+        $type_label = ['daily' => 'يومي', 'weekly' => 'أسبوعي', 'monthly' => 'شهري'][$type];
+        $headers = self::HEADERS;
+        $html = view('reports.pdf', compact('rows', 'type', 'type_label', 'start', 'end', 'totalByType', 'headers'))->render();
+        $tempDir = storage_path('app/mpdf');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+        $pdf = new Mpdf(['format' => 'A4-L', 'default_font' => 'dejavusans', 'tempDir' => $tempDir, 'autoScriptToLang' => true, 'autoLangToFont' => true]);
+        $pdf->SetDirectionality('rtl');
+        $pdf->WriteHTML($html);
 
-        // تحويل نوع التقرير إلى عنوان عربي
-        $type_label = $type === 'weekly' ? 'أسبوعي' : 'شهري';
-
-        $html = view('reports.pdf', compact('rows', 'type', 'type_label', 'start', 'end', 'totalByType'))->render();
-
-        $mpdf = new Mpdf(['rtl' => true, 'default_font' => 'dejavusans']);
-        $mpdf->WriteHTML($html);
-
-        $filename = "{$type}_report_{$start->format('Y-m-d')}.pdf";
-        return response($mpdf->Output($filename, 'I'))->header('Content-Type', 'application/pdf');
+        return response($pdf->Output('', 'S'))->withHeaders([
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$type.'_report_'.$start->toDateString().'.pdf"',
+        ]);
     }
 
-
-    // ------------------------- دوال مساعدة -------------------------
-    private function getReportRows($start, $end)
+    private function reportQuery(Carbon $start, Carbon $end)
     {
-        return Details::whereBetween('date', [$start, $end])
-            ->with('user')
-            ->get()
-            ->map(fn($r) => [
-                'التاريخ' => $r->date->toDateString(),
-                'الجهة المرسلة' => $r->sender,
-                'رقم اللوحة' => $r->plate_number ?? '',
-                'نوع العائدية' => $r->request_type,
-                'الموظف' => $r->user?->name ?? 'غير محدد',
-                'الحالة' => $r->status,
-                'التصنيف' => $r->category,
-                'ملاحظات' => $r->notes,
-            ])->toArray();
+        return Details::with('user')->whereDate('date', '>=', $start->toDateString())
+            ->whereDate('date', '<=', $end->toDateString())->orderBy('date')->orderBy('id');
     }
 
-    private function getWeekRange(Request $request)
+    private function getReportRows(Carbon $start, Carbon $end): array
     {
-        $start = $request->week_start ? Carbon::parse($request->week_start)->startOfDay() : Carbon::now()->startOfWeek();
-        $end = $request->week_end ? Carbon::parse($request->week_end)->endOfDay() : Carbon::now()->endOfWeek();
-        return [$start, $end];
+        return $this->reportQuery($start, $end)->get()->map(fn ($detail) => $this->reportRow($detail))->all();
     }
 
-    private function getMonthRange(Request $request)
+    private function reportRow(Details $detail): array
     {
-        $month = $request->month ?? now()->format('Y-m');
-        $start = Carbon::parse("{$month}-01")->startOfDay();
-        $end = (clone $start)->endOfMonth();
-        return [$start, $end];
+        return array_combine(self::HEADERS, [
+            $detail->date->toDateString(), $detail->sender, $detail->plate_number ?? '',
+            $detail->request_type, $detail->user?->name ?? 'غير محدد', $detail->status,
+            $detail->category, $detail->notes ?? '', $detail->reference_number ?? '',
+        ]);
+    }
+
+    private function range(Request $request, string $type): array
+    {
+        if ($type === 'daily') {
+            $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+            $date = Carbon::parse($request->input('date') ?: today()->toDateString());
+
+            return [$date, $date->copy()];
+        }
+
+        return $type === 'monthly' ? $this->getMonthRange($request) : $this->getWeekRange($request);
+    }
+
+    private function getWeekRange(Request $request): array
+    {
+        $request->validate([
+            'week' => ['nullable', 'regex:/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/'],
+            'week_start' => ['nullable', 'required_with:week_end', 'date_format:Y-m-d'],
+            'week_end' => ['nullable', 'required_with:week_start', 'date_format:Y-m-d', 'after_or_equal:week_start'],
+        ]);
+
+        if ($request->filled('week_start')) {
+            return [Carbon::parse($request->week_start), Carbon::parse($request->week_end)];
+        }
+        $week = $request->input('week') ?: now()->format('o-\WW');
+        [$year, $number] = explode('-W', $week);
+        $start = Carbon::now()->setISODate((int) $year, (int) $number, 1)->startOfDay();
+        if ($start->format('o-\WW') !== $week) {
+            throw ValidationException::withMessages(['week' => 'الأسبوع المحدد غير صالح.']);
+        }
+
+        return [$start, $start->copy()->addDays(6)];
+    }
+
+    private function getMonthRange(Request $request): array
+    {
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $request->input('month') ?: now()->format('Y-m');
+        $start = Carbon::parse($month.'-01')->startOfDay();
+
+        return [$start, $start->copy()->endOfMonth()];
     }
 }

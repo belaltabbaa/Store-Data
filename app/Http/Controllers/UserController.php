@@ -1,69 +1,42 @@
 <?php
- 
+
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\RegisterAccountRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class UserController extends Controller
 {
-    public function register(Request $request)
+    public function register(RegisterAccountRequest $request)
     {
-        $request->validate(
-            [
-                'name' => 'required|string|max:50',
-                'email' => 'required|string|email|max:50|unique:users,email',
-                'password' => 'required|min:5|confirmed',
-                'role' => 'sometimes|in:admin,user',
-            ]
-        );
-        $user = User::create(
-            [
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => $request->role ?? 'user',
-            ]
-        );
-        return response()->json(
-            [
-                'message' => 'User Created Successfuly',
-                'User' => $user,
-            ],
-            201
-        );
+        $user = User::create($request->validated() + ['role' => 'user']);
+
+        return response()->json(['message' => 'تم إنشاء حساب الموظف.', 'User' => $user], 201);
     }
 
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $request->validate([
-            'email' => 'required|max:50|email',
-            'password' => 'required'
-        ]);
-        if (!Auth::attempt($request->only('email', 'password'))) {
-            return response()->json(
-                [
-                    'message' => 'invalid email or password'
-                ],
-                401
-            );
-        } else {
-            $user = User::where('email', $request->email)->firstOrFail();
-            $token = $user->createToken('Auth_token')->plainTextToken;
+        $request->ensureIsNotRateLimited();
+        $user = User::where('username', $request->input('username'))->first();
+        if (! $user || ! $user->is_active || ! Hash::check($request->password, $user->password)) {
+            RateLimiter::hit($request->throttleKey());
 
-            return response()->json([
-                'message' => 'login successfuly',
-                'user' => $user,
-                'token' => $token
-            ], 200);
+            return response()->json(['message' => trans('auth.failed')], 401);
         }
+        RateLimiter::clear($request->throttleKey());
+        $token = $user->createToken('Auth_token')->plainTextToken;
+
+        return response()->json(['message' => 'تم تسجيل الدخول.', 'user' => $user, 'token' => $token]);
     }
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'logout successfuly'], 200);
+        $request->user()->currentAccessToken()?->delete();
+
+        return response()->json(['message' => 'تم تسجيل الخروج.']);
     }
 }

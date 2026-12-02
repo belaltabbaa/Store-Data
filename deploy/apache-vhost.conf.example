@@ -1,0 +1,18 @@
+# Copy this example into your Apache virtual-host configuration and adjust paths.
+# Use the Listen port that Apache already uses; do not start a second Apache on it.
+<VirtualHost *:80>
+    ServerName aidiyat.test
+    DocumentRoot "D:/store_data_new/public"
+
+    <Directory "D:/store_data_new/public">
+        AllowOverride All
+        Options -Indexes +FollowSymLinks
+        Require all granted
+    </Directory>
+
+    ErrorLog "logs/aidiyat-error.log"
+    CustomLog "logs/aidiyat-access.log" combined
+</VirtualHost>
+
+# Add to the Windows hosts file when using the custom hostname:
+# 127.0.0.1 aidiyat.test

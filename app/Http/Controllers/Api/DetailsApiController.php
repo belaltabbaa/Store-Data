@@ -3,175 +3,73 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DetailFilterRequest;
+use App\Http\Requests\DetailRequest;
 use App\Models\Details;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class DetailsApiController extends Controller
 {
-    public function myDetail(Request $request)
+    private function listing(Builder $query, array $extra = [])
     {
-        $query = Details::where('user_id', Auth::id())->latest();
-
-        if ($request->from_date) {
-            $query->whereRaw('date', '>=', $request->from_date);
-        }
-        if ($request->to_date) {
-            $query->whereRaw('date', '<=', $request->to_date);
-        }
-        if ($request->status) {
-            $query->where('status', $request->status);
-        }
-        if ($request->category) {
-            $query->where('category', $request->category);
-        }
-        if ($request->request_type) {
-            $query->where('request_type', $request->request_type);
-        }
-        if ($request->plate_number) { // فلترة حسب رقم اللوحة
-            $query->where('plate_number', 'like', "%{$request->plate_number}%");
-        }
-
-        $details = $query->paginate(20);
-
-        return response()->json([
-            'status' => true,
-            'data' => $details->items()
-        ]);
-    }
-
-    public function index(Request $request)
-    {
-        $query = Details::with('user')->latest();
-
-        if ($request->from_date) {
-            $query->whereDate('date', '>=', $request->from_date);
-        }
-        if ($request->to_date) {
-            $query->whereDate('date', '<=', $request->to_date);
-        }
-        if ($request->user_id) {
-            $query->where('user_id', $request->user_id);
-        }
-        if ($request->status) {
-            $query->where('status', $request->status);
-        }
-        if ($request->category) {
-            $query->where('category', $request->category);
-        }
-        if ($request->request_type) {
-            $query->where('request_type', $request->request_type);
-        }
-        if ($request->plate_number) { // فلترة حسب رقم اللوحة
-            $query->where('plate_number', 'like', "%{$request->plate_number}%");
-        }
-
-        $details = $query->paginate(20);
-
-        $dailyDate = $request->date ? $request->date : now()->toDateString();
-        $dailyCount = Details::where(DB::raw('DATE(date)'), $dailyDate)->count();
+        $details = $query->latest('id')->paginate(20)->withQueryString();
 
         return response()->json([
             'status' => true,
             'data' => $details->items(),
-            'dailyCount' => $dailyCount,
+            'pagination' => [
+                'current_page' => $details->currentPage(),
+                'last_page' => $details->lastPage(),
+                'per_page' => $details->perPage(),
+                'total' => $details->total(),
+                'next_page_url' => $details->nextPageUrl(),
+                'prev_page_url' => $details->previousPageUrl(),
+            ],
+        ] + $extra);
+    }
+
+    public function myDetail(DetailFilterRequest $request)
+    {
+        $filters = $request->validated();
+        unset($filters['user_id']);
+
+        return $this->listing(Details::where('user_id', $request->user()->id)->filter($filters));
+    }
+
+    public function index(DetailFilterRequest $request)
+    {
+        $dailyDate = $request->input('date') ?: now()->toDateString();
+
+        return $this->listing(Details::with('user')->filter($request->validated()), [
+            'dailyCount' => Details::whereDate('date', $dailyDate)->count(),
             'dailyDate' => $dailyDate,
         ]);
     }
 
-    // ✅ إضافة سجل جديد
-    public function store(Request $request)
+    public function store(DetailRequest $request)
     {
-        $data = $request->validate([
-            'sender' => 'required|string|max:255',
-            'request_type' => 'required|in:كشف اطلاع,حادث سير,حالة خطف,حالة سرقة,بيان مركبات',
-            'status' => 'required|in:تم التسليم,غير موجودة',
-            'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
-            'notes' => 'nullable|string',
-            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
-        ]);
+        $detail = DB::transaction(fn () => $request->user()->details()->create($request->validated() + ['date' => now()->toDateString()]));
 
-        $data['user_id'] = Auth::id();
-        $data['date'] = now()->toDateString();
-
-        $detail = Details::create($data);
-
-        return response()->json([
-            'status' => true,
-            'message' => 'تم حفظ العائدية بنجاح.',
-            'data' => $detail
-        ]);
+        return response()->json(['status' => true, 'message' => 'تم حفظ العائدية بنجاح.', 'data' => $detail], 201);
     }
 
-    // ✅ عرض سجل معين
-    public function show($id)
+    public function show(Details $detail)
     {
-        $detail = Details::with('user')->find($id);
-
-        if (!$detail) {
-            return response()->json([
-                'status' => false,
-                'message' => 'العائدية غير موجودة.'
-            ], 404);
-        }
-
-        return response()->json([
-            'status' => true,
-            'data' => $detail
-        ]);
+        return response()->json(['status' => true, 'data' => $detail->load(['user', 'updatedBy'])]);
     }
 
-    // ✅ تعديل سجل
-    public function update(Request $request, $id)
+    public function update(DetailRequest $request, Details $detail)
     {
-        $detail = Details::find($id);
+        DB::transaction(fn () => $detail->update($request->validated() + ['updated_by' => $request->user()->id]));
 
-        if (!$detail) {
-            return response()->json([
-                'status' => false,
-                'message' => 'العائدية غير موجودة.'
-            ], 404);
-        }
-
-        $data = $request->validate([
-            'sender' => 'required|string|max:255',
-            'request_type' => 'required|in:كشف اطلاع,حادث سير,حالة خطف,حالة سرقة,بيان مركبات',
-            'status' => 'required|in:تم التسليم,غير موجودة',
-            'category' => 'required|in:مدنية,عسكرية,امنية,دبلوماسية',
-            'notes' => 'nullable|string',
-            'plate_number' => 'nullable|string|max:50', // Validation رقم اللوحة
-        ]);
-
-        $data['user_id'] = Auth::id();
-        $data['date'] = now()->toDateString();
-
-        $detail->update($data);
-
-        return response()->json([
-            'status' => true,
-            'message' => 'تم تحديث العائدية بنجاح.',
-            'data' => $detail
-        ]);
+        return response()->json(['status' => true, 'message' => 'تم تحديث العائدية بنجاح.', 'data' => $detail]);
     }
 
-    // ✅ حذف سجل
-    public function destroy($id)
+    public function destroy(Details $detail)
     {
-        $detail = Details::find($id);
+        DB::transaction(fn () => $detail->delete());
 
-        if (!$detail) {
-            return response()->json([
-                'status' => false,
-                'message' => 'العائدية غير موجودة.'
-            ], 404);
-        }
-
-        $detail->delete();
-
-        return response()->json([
-            'status' => true,
-            'message' => 'تم حذف العائدية بنجاح.'
-        ]);
+        return response()->json(['status' => true, 'message' => 'تم نقل العائدية إلى الأرشيف.']);
     }
 }

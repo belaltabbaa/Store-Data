@@ -1,87 +1,61 @@
 @extends('layouts.app')
-
-@section('title','لوحة التحكم')
-
+@section('title', 'لوحة المتابعة')
 @section('content')
-<div class="container">
-  <h3 class="mb-4">لوحة التحكم - {{ now()->format('Y-m-d') }}</h3>
-
-  <div id="dashboard-data"
-       data-daily-labels='@json($dailyStats->keys())'
-       data-daily-values='@json($dailyStats->values())'
-       data-monthly-labels='@json($monthlyStats->keys())'
-       data-monthly-values='@json($monthlyStats->values())'>
-  </div>
-
-  <div class="row">
-    <div class="col-md-6 mb-4">
-      <div class="card">
-        <div class="card-header bg-primary text-white">عائدات اليوم حسب النوع</div>
-        <div class="card-body">
-          <canvas id="dailyChart"></canvas>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-6 mb-4">
-      <div class="card">
-        <div class="card-header bg-success text-white">عائدات الشهر حسب الموظف</div>
-        <div class="card-body">
-          <canvas id="monthlyChart"></canvas>
-        </div>
-      </div>
-    </div>
-  </div>
+<section class="dashboard-hero">
+    <div><div class="eyebrow">نظرة على سير العمل</div><h1>أهلاً، {{ auth()->user()->name }}</h1><p>كل العائديات، تفاصيلها، ومراحل متابعتها في مكان واحد.</p><div class="hero-meta"><span class="online-dot"></span>{{ $stats['month'] }} عائدية مسجّلة هذا الشهر</div></div>
+    <a class="btn btn-gold" href="{{ route('details.create') }}"><x-icon name="plus" />تسجيل عائدية جديدة</a>
+    <div class="hero-decoration" aria-hidden="true"><x-icon name="car" /></div>
+</section>
+<div class="stats stats-four">
+    @foreach([
+        ['total', 'إجمالي العائديات', 'records', 'كل السجلات الفعّالة'],
+        ['today', 'عائديات اليوم', 'clock', now()->format('Y/m/d')],
+        ['delivered', 'تم التسليم', 'check', 'سجلات مُنجزة'],
+        ['missing', 'غير موجودة', 'search', 'بحسب حالة العائدية'],
+    ] as [$key, $label, $icon, $caption])
+        <div class="metric-card"><div class="metric-top"><span>{{ $label }}</span><span class="metric-icon {{ $key }}"><x-icon :name="$icon" /></span></div><strong>{{ number_format($stats[$key]) }}</strong><small>{{ $caption }}</small></div>
+    @endforeach
 </div>
-@endsection
-
-@section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    const el = document.getElementById('dashboard-data');
-    const dailyLabels = JSON.parse(el.dataset.dailyLabels);
-    const dailyData = JSON.parse(el.dataset.dailyValues);
-    const monthlyLabels = JSON.parse(el.dataset.monthlyLabels);
-    const monthlyData = JSON.parse(el.dataset.monthlyValues);
-
-    // Daily Chart
-    new Chart(document.getElementById('dailyChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-            labels: dailyLabels,
-            datasets: [{
-                label: 'عدد العائديات',
-                data: dailyData,
-                backgroundColor: 'rgba(54, 162, 235, 0.6)',
-                borderColor: 'rgba(54, 162, 235, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive:true,
-            plugins: { legend: { display: false }, title: { display: true, text: 'عائدات اليوم حسب النوع' } },
-            scales: { y: { beginAtZero: true } }
-        }
-    });
-
-    // Monthly Chart
-    new Chart(document.getElementById('monthlyChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-            labels: monthlyLabels,
-            datasets: [{
-                label: 'عدد العائديات',
-                data: monthlyData,
-                backgroundColor: 'rgba(75, 192, 192, 0.6)',
-                borderColor: 'rgba(75, 192, 192, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive:true,
-            plugins: { legend: { display: false }, title: { display: true, text: 'عائدات الشهر الحالي حسب الموظف' } },
-            scales: { y: { beginAtZero: true } }
-        }
-    });
-</script>
+<div class="dashboard-grid">
+    <section class="panel chart-panel">
+        <div class="panel-title"><div><h2>حركة التسجيل</h2><span class="help">عدد العائديات خلال آخر سبعة أيام</span></div><span class="pill">{{ $days->sum('count') }} عائدية</span></div>
+        <div class="bar-chart" role="img" aria-label="حركة التسجيل خلال آخر سبعة أيام">
+            @foreach($days as $day)
+                <div class="chart-column"><span class="bar-value">{{ $day['count'] }}</span><div class="bar-track"><div class="chart-bar {{ $loop->last ? 'today-bar' : '' }}" style="height:{{ max(2, round($day['count'] / max(1, $days->max('count')) * 100)) }}%" title="{{ $day['label'] }}: {{ $day['count'] }} عائدية"></div></div><span class="bar-label">{{ $day['label'] }}</span><small>{{ $day['date'] }}</small></div>
+            @endforeach
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-title"><h2>توزيع أنواع العائديات</h2><x-icon name="chart" /></div>
+        @foreach(\App\Models\Details::REQUEST_TYPES as $type)
+            <div class="type-row"><div><span>{{ $type }}</span><strong>{{ $types[$type] ?? 0 }}</strong></div><div class="progress-track"><span style="width:{{ round(($types[$type] ?? 0) / max(1, $stats['total']) * 100) }}%"></span></div></div>
+        @endforeach
+    </section>
+</div>
+<section class="panel table-panel">
+    <div class="table-top"><h2>أحدث العائديات</h2><a class="text-link" href="{{ route($isAdmin ? 'details.index' : 'details.my') }}">عرض السجل <x-icon name="arrow" /></a></div>
+    <div class="table-scroll"><table><thead><tr><th>الرقم</th><th>الجهة المرسلة</th><th>اللوحة / الهيكل</th><th>النوع</th>@if($isAdmin)<th>الموظف</th>@endif<th>الحالة</th><th>التاريخ</th></tr></thead><tbody>
+        @forelse($recent as $detail)
+            <tr><td>@if($isAdmin)<a href="{{ route('details.show', $detail) }}">#{{ $detail->id }}</a>@else #{{ $detail->id }} @endif</td><td>{{ $detail->sender }}</td><td><span class="plate">{{ $detail->plate_number ?: '—' }}</span></td><td>{{ $detail->request_type }}</td>@if($isAdmin)<td>{{ $detail->user?->name }}</td>@endif<td>@include('details._status')</td><td class="nowrap">{{ $detail->date->format('Y/m/d') }}</td></tr>
+        @empty
+            <tr><td colspan="{{ $isAdmin ? 7 : 6 }}"><div class="empty"><span class="empty-icon"><x-icon name="records" /></span><strong>سجلك جاهز لأول عائدية</strong><p>ابدأ بإضافة طلب جديد، وستظهر تفاصيله هنا.</p><a class="btn btn-primary" href="{{ route('details.create') }}">إضافة أول عائدية</a></div></td></tr>
+        @endforelse
+    </tbody></table></div>
+</section>
+<div class="dashboard-grid">
+    <section class="panel"><div class="panel-title"><h2>آخر النشاطات</h2>@if($isAdmin)<a href="{{ route('activities.index') }}" class="text-link">السجل الكامل</a>@endif</div>
+        @include('activities._timeline', ['items' => $activities, 'showChanges' => false])
+    </section>
+    <section class="panel">
+        @if($isAdmin)
+            <div class="panel-title"><h2>مساهمة الموظفين هذا الشهر</h2><x-icon name="users" /></div>
+            @foreach($employees as $employee)<div class="employee-row"><span class="avatar">{{ mb_substr($employee->name, 0, 1) }}</span><div><strong>{{ $employee->name }}</strong><small>{{ $employee->role === 'admin' ? 'مدير' : 'موظف' }}</small></div><span class="pill">{{ $employee->month_count }} عائدية</span></div>@endforeach
+            <a class="btn btn-secondary full-width" href="{{ route('employees.index') }}">إدارة الموظفين</a>
+        @else
+            <div class="panel-title"><h2>تسجيل واضح من البداية</h2><x-icon name="check" /></div>
+            <p class="muted">تحقّق من الجهة المرسلة ورقم اللوحة قبل الحفظ. يُسجّل النظام اسمك وتاريخ اليوم تلقائياً.</p>
+            <a class="btn btn-primary" href="{{ route('details.create') }}">تسجيل عائدية</a>
+        @endif
+    </section>
+</div>
 @endsection
